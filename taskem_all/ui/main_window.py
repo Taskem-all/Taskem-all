@@ -1,5 +1,7 @@
 from PyQt6.QtWidgets import QHBoxLayout, QListWidget, QMainWindow, QStackedWidget, QWidget
 
+from taskem_all.ui.calendar_page import CalendarPage
+from taskem_all.ui.projects_page import ProjectsPage
 from taskem_all.ui.settings_page import SettingsPage
 
 
@@ -13,6 +15,8 @@ class MainWindow(QMainWindow):
 
         # Add new pages here, as (menu text, page) pairs.
         self.pages = [
+            ("Calendar", CalendarPage()),
+            ("Projects", ProjectsPage()),
             ("Settings", SettingsPage()),
         ]
 
