@@ -1,0 +1,133 @@
+import datetime
+
+import sqlalchemy as sa
+
+from taskem_all import database as db
+from taskem_all import models
+
+Task = models.Task
+Project = models.Project
+
+Editable_Fields = {"title", "notes", "priority", "due_date", "done", "project_id"}
+
+
+def clean_text(text: str, field: str) -> str:
+    text = text.strip()
+    
+    if not text:
+        raise ValueError(f"{field} nu poate fi gol")
+    
+    return text
+
+
+def check_priority(priority: int) -> None:
+    if not 1 <= priority <= 3:
+        raise ValueError("Prioritate trebuie sa fie intre 1 si 3")
+
+
+def check_project(sesh, project_id: int | None) -> None:
+    if project_id is not None and sesh.get(Project, project_id) is None:
+        raise ValueError("Proiectul nu exista")
+
+
+def add_task(title: str,
+    priority: int = models.priority_medium,
+    due_date: datetime.date | None = None,
+    project_id: int | None = None,
+    notes: str = "",
+) -> Task:
+    title = clean_text(title, "Title")
+    check_priority(priority)
+    
+    with db.session_scope() as sesh:
+        check_project(sesh, project_id)
+        task = Task(title=title,
+            priority=priority,
+            due_date=due_date,
+            project_id=project_id,
+            notes=notes,            
+        )
+        
+        sesh.add(task)
+    
+    return task
+
+
+def update_task(task_id: int, **changes: object) -> Task:
+    if set(changes) - Editable_Fields:
+        raise ValueError("campuri invalide")
+    
+    if "title" in changes:
+        changes["title"] = clean_text(changes["title"], "Title")
+        
+    if "priority" in changes:
+        check_priority(changes["priority"])
+        
+    with db.session_scope() as sesh:
+        task = sesh.get(Task, task_id)
+        
+        if task is None:
+            raise LookupError("Task nu exista")
+        
+        check_project(sesh, changes.get("project_id"))
+        
+        for field, value in changes.items():
+            setattr(task, field, value)
+    
+    return task
+
+
+def set_done(task_id: int, done: bool) -> None:
+    update_task(task_id, done=done)
+
+
+def delete_task(task_id: int) -> None:
+    with db.session_scope() as sesh:
+        task = sesh.get(Task, task_id)
+        if task is None:
+            raise LookupError("Task nu exista")
+        
+        sesh.delete(task)
+
+
+def list_tasks(
+    search: str = "", project_id: int | None = None, show_done: bool = True
+) -> list[Task]:
+    with db.session_scope() as sesh:
+        tasks = list(sesh.scalars(sa.select(Task)))
+        
+    search = search.strip().lower()
+    tasks = [t for t in tasks if search in t.title.lower() or search in t.notes.lower()]
+    
+    if project_id is not None:
+        tasks = [t for t in tasks if t.project_id == project_id]
+    
+    if not show_done:
+        tasks = [t for t in tasks if not t.done]
+        
+    return sorted(tasks, key=lambda t:(t.done, t.due_date or datetime.date.max, -t.priority, t.id))
+
+
+def add_project(name: str) -> Project:
+    name = clean_text(name, "Name")
+    
+    with db.session_scope() as sesh:
+        project = Project(name=name)
+        sesh.add(project)
+        
+    return project
+
+
+def delete_project(project_id: int) -> None:
+    with db.session_scope() as sesh:
+        project = sesh.get(Project, project_id)
+        if project is None:
+            raise LookupError("Proiectul nu exista")
+        
+        sesh.delete(project)
+
+
+def list_projects() -> list[Project]:
+    temp = sa.select(Project).order_by(sa.func.lower(Project.name), Project.id)
+    with db.session_scope() as sesh:
+        return list(sesh.scalars(temp))
