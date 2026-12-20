@@ -5,7 +5,7 @@ import pathlib
 import sqlalchemy as sa
 import sqlalchemy.orm as saorm
 
-DEFAULT_PATH = pathlib.Path.home() / ".taskem" / "taskem.db"
+DEFAULT_PATH = pathlib.Path(__file__).resolve().parent.parent/".taskem-all"/"taskem.db"
 
 engine: sa.engine.Engine | None = None
 session: saorm.sessionmaker | None = None
