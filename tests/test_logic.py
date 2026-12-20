@@ -2,10 +2,9 @@ import datetime
 
 import pytest
 
-from taskem_all import logic
+import taskem_all.logic as logic
 
 pytestmark = pytest.mark.usefixtures("fresh_db")
-
 
 def titles(tasks: list) -> list[str]:
     return [task.title for task in tasks]
@@ -83,3 +82,32 @@ def test_projects_are_trimmed_and_sorted() -> None:
         logic.add_project("  ")
 
     assert [project.name for project in logic.list_projects()] == ["Art", "work"]
+          
+def test_invalid_values_are_rejected() -> None:
+    task = logic.add_task("task")
+ 
+    with pytest.raises(ValueError):
+        logic.add_task("task", priority=2.5)
+ 
+    with pytest.raises(ValueError):
+        logic.add_task("task", due_date="2026-01-01")
+ 
+    with pytest.raises(ValueError):
+        logic.update_task(task.id, in_progress="yes")
+        
+def test_set_in_progress_and_done() -> None:
+    task = logic.add_task("task")
+ 
+    logic.set_in_progress(task.id, True)
+    assert logic.list_tasks()[0].in_progress is True
+ 
+    logic.set_done(task.id, True)
+    assert logic.list_tasks()[0].in_progress is False
+
+def test_in_progress_in_add_and_update() -> None:
+    assert logic.add_task("default").in_progress is False
+    assert logic.add_task("started", in_progress=True).in_progress is True
+ 
+    task = logic.add_task("task")
+    assert logic.update_task(task.id, in_progress=True).in_progress is True
+    assert logic.update_task(task.id, in_progress=False).in_progress is False

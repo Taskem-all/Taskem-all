@@ -1,16 +1,18 @@
 import datetime
+import pathlib
+import sys
 
 import pytest
 import sqlalchemy as sa
 
 import taskem_all.database as db
-from taskem_all import models
+import taskem_all.logic as logic
+import taskem_all.models as models
 
 Project = models.Project
 Task = models.Task
 
 pytestmark = pytest.mark.usefixtures("fresh_db")
-
 
 def test_tables_are_created():
     with db.session_scope() as session:
@@ -76,3 +78,23 @@ def test_file_database_creates_missing_folder(tmp_path):
     db.init_db(path)
 
     assert path.exists()
+    
+def test_priority_rejection():
+    for wrong in (0, 4):
+        with pytest.raises(ValueError):
+            logic.add_task(title="Wrong", priority=wrong)
+       
+def test_not_frozen(monkeypatch):
+    monkeypatch.delattr(sys, "frozen", raising=False)
+ 
+    expected = pathlib.Path(db.__file__).resolve().parent.parent
+    assert db.get_dir() == expected
+    
+def test_frozen(monkeypatch, tmp_path):
+    exe = tmp_path / "dist" / "taskem-all.exe"
+    
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(exe))
+    
+    assert db.get_dir() == exe.resolve().parent
+ 
