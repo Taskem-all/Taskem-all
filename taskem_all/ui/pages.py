@@ -12,6 +12,8 @@ sorts = ["Default", "Due date", "Priority", "Title"]
 
 
 def describe(task) -> str:
+    """Shows a task"""
+    
     text = f"[{p_types[task.priority - 1]}] {task.title}"
     if task.due_date:
         text += f"  (due {task.due_date.isoformat()})"
@@ -19,6 +21,8 @@ def describe(task) -> str:
 
 
 def sort_tasks(tasks, how: str) -> list:
+    """Sorts the tasks according to the "Sort" box"""
+    
     if how == "Due date":
         return sorted(tasks, key=lambda t: (t.due_date is None, t.due_date or datetime.date.max))
     elif how == "Priority":
@@ -30,9 +34,13 @@ def sort_tasks(tasks, how: str) -> list:
 
 
 class TasksPage(QtWidgets.QWidget):
+    """The page with all the tasks"""
+    
     changed = QtCore.pyqtSignal()
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
+        """Builds the page: task list, buttons, filter and search"""
+        
         super().__init__(parent)
 
         self.search = QtWidgets.QLineEdit()
@@ -77,6 +85,10 @@ class TasksPage(QtWidgets.QWidget):
         self.hide_done.toggled.connect(self.show_tasks)
 
     def refresh(self) -> None:
+        """Reloads the project filter and task list
+        If a project was chosen it stays chosen
+        """
+
         keep = self.project.currentData()
         self.project.blockSignals(True)
         self.project.clear()
@@ -91,6 +103,10 @@ class TasksPage(QtWidgets.QWidget):
         self.show_tasks()
 
     def show_tasks(self, *_) -> None:
+        """Shows the task matching the user's requirements
+        Checks sort condition, search query, "Hide done" and project
+        """
+        
         tasks = logic.list_tasks(
             search=self.search.text(),
             project_id=self.project.currentData(),
@@ -149,9 +165,12 @@ class TasksPage(QtWidgets.QWidget):
 
 
 class TodayPage(QtWidgets.QWidget):
+    """Shows tasks due today, overdue and urgent"""
     changed = QtCore.pyqtSignal()
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
+        """Builds the page"""
+        
         super().__init__(parent)
 
         self.sections = {
@@ -168,6 +187,8 @@ class TodayPage(QtWidgets.QWidget):
         self.refresh()
 
     def refresh(self) -> None:
+        """Reload the tasks and rebuild the three lists and their counts"""
+        
         tasks = logic.list_tasks()
         groups = {
             "due": ("Due today", stats.due_today(tasks)),

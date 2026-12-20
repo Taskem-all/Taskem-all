@@ -7,7 +7,11 @@ p_types = ["Low", "Medium", "High"]
 
 
 class TaskDialog(QtWidgets.QDialog):
+    """Displays a form for adding a new task or editing an existing one"""
+    
     def __init__(self, task=None, parent=None) -> None:
+        """Builds the form"""
+        
         super().__init__(parent)
         self.task = task
 
@@ -51,6 +55,8 @@ class TaskDialog(QtWidgets.QDialog):
             self.get_values(task)
 
     def get_values(self, task) -> None:
+        """Fill the form with the values of an existing task"""
+        
         self.title.setText(task.title)
         self.notes.setPlainText(task.notes)
         self.priority.setCurrentIndex(task.priority - 1)
@@ -62,6 +68,11 @@ class TaskDialog(QtWidgets.QDialog):
         self.project.setCurrentIndex(self.project.findData(task.project_id))
 
     def save(self) -> None:
+        """Reads the from
+        If there was a logical error it shows a warning and waits for the user to fix
+        If everything is alright it adds the task/updates an existing one and closes the window
+        """
+        
         due_date = None
         if self.due.isChecked():
             due_date = self.due_edit.date().toPyDate()
