@@ -8,31 +8,31 @@ from taskem_all import models
 Task = models.Task
 Project = models.Project
 
-Editable_Fields = {"title", "notes", "priority", "due_date", "done", "project_id"}
+Editable_Fields = {"title", "notes", "priority", "due_date", "done", "in_progress", "project_id"}
 
 
 def clean_text(text: str, field: str) -> str:
     text = text.strip()
     
     if not text:
-        raise ValueError(f"{field} nu poate fi gol")
+        raise ValueError(f"{field} cannot be empty")
     
     return text
 
 
 def check_priority(priority: int) -> None:
     if not 1 <= priority <= 3:
-        raise ValueError("Prioritate trebuie sa fie intre 1 si 3")
-
+        raise ValueError("Priority must be between 1 and 3")
 
 def check_project(sesh, project_id: int | None) -> None:
     if project_id is not None and sesh.get(Project, project_id) is None:
-        raise ValueError("Proiectul nu exista")
+        raise ValueError("Project does not exist")
 
 
 def add_task(title: str,
     priority: int = models.priority_medium,
     due_date: datetime.date | None = None,
+    in_progress: bool = False,
     project_id: int | None = None,
     notes: str = "",
 ) -> Task:
@@ -45,7 +45,8 @@ def add_task(title: str,
             priority=priority,
             due_date=due_date,
             project_id=project_id,
-            notes=notes,            
+            notes=notes, 
+            in_progress=in_progress,           
         )
         
         sesh.add(task)
@@ -55,7 +56,7 @@ def add_task(title: str,
 
 def update_task(task_id: int, **changes: object) -> Task:
     if set(changes) - Editable_Fields:
-        raise ValueError("campuri invalide")
+        raise ValueError("Invalid fields")
     
     if "title" in changes:
         changes["title"] = clean_text(changes["title"], "Title")
@@ -67,7 +68,7 @@ def update_task(task_id: int, **changes: object) -> Task:
         task = sesh.get(Task, task_id)
         
         if task is None:
-            raise LookupError("Task nu exista")
+            raise LookupError("Task does not exist")
         
         check_project(sesh, changes.get("project_id"))
         
@@ -80,12 +81,14 @@ def update_task(task_id: int, **changes: object) -> Task:
 def set_done(task_id: int, done: bool) -> None:
     update_task(task_id, done=done)
 
-
+def set_in_progress(task_id: int, in_progress: bool) -> None:
+    update_task(task_id, in_progress=in_progress)
+    
 def delete_task(task_id: int) -> None:
     with db.session_scope() as sesh:
         task = sesh.get(Task, task_id)
         if task is None:
-            raise LookupError("Task nu exista")
+            raise LookupError("Task does not exist")
         
         sesh.delete(task)
 
@@ -122,7 +125,7 @@ def delete_project(project_id: int) -> None:
     with db.session_scope() as sesh:
         project = sesh.get(Project, project_id)
         if project is None:
-            raise LookupError("Proiectul nu exista")
+            raise LookupError("Project does not exist")
         
         sesh.delete(project)
 
