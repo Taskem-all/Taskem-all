@@ -37,6 +37,8 @@ class TaskDialog(QtWidgets.QDialog):
         self.project.addItem("Inbox", None)
         for p in logic.list_projects():
             self.project.addItem(p.name, p.id)
+            
+        self.in_progress = QtWidgets.QCheckBox("In progress")
 
         form_layout = QtWidgets.QFormLayout(self)
         form_layout.addRow("Title", self.title)
@@ -44,6 +46,7 @@ class TaskDialog(QtWidgets.QDialog):
         form_layout.addRow("Priority", self.priority)
         form_layout.addRow(self.due, self.due_edit)
         form_layout.addRow("Project", self.project)
+        form_layout.addRow(self.in_progress)
 
         save = QtWidgets.QPushButton("Save")
         cancel = QtWidgets.QPushButton("Cancel")
@@ -66,6 +69,9 @@ class TaskDialog(QtWidgets.QDialog):
             self.due_edit.setDate(task.due_date)
 
         self.project.setCurrentIndex(self.project.findData(task.project_id))
+        
+        self.in_progress.setChecked(task.in_progress and not task.done)
+        self.in_progress.setEnabled(not task.done)
 
     def save(self) -> None:
         """Reads the from
@@ -77,12 +83,15 @@ class TaskDialog(QtWidgets.QDialog):
         if self.due.isChecked():
             due_date = self.due_edit.date().toPyDate()
 
+        is_done = self.task is not None and self.task.done
+
         fields = {
             "title": self.title.text(),
             "notes": self.notes.toPlainText(),
             "priority": self.priority.currentIndex() + 1,
             "due_date": due_date,
             "project_id": self.project.currentData(),
+            "in_progress": self.in_progress.isChecked and not is_done,
         }
 
         try:

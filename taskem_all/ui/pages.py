@@ -15,8 +15,13 @@ def describe(task) -> str:
     """Shows a task"""
     
     text = f"[{p_types[task.priority - 1]}] {task.title}"
+    
+    if task.in_progress and not task.done:
+        text +=" (in progress)"
+    
     if task.due_date:
         text += f"  (due {task.due_date.isoformat()})"
+    
     return text
 
 
@@ -54,9 +59,12 @@ class TasksPage(QtWidgets.QWidget):
         add = QtWidgets.QPushButton("Add")
         edit = QtWidgets.QPushButton("Edit")
         delete = QtWidgets.QPushButton("Delete")
+        start = QtWidgets.QPushButton("Start / Stop")
         add.clicked.connect(self.add_task)
         edit.clicked.connect(self.edit_task)
         delete.clicked.connect(self.delete_task)
+        
+        start.clicked.connect(self.toggle_in_progress)
         self.tasks.itemDoubleClicked.connect(self.edit_task)
         self.tasks.itemChanged.connect(self.on_checked)
 
@@ -70,6 +78,7 @@ class TasksPage(QtWidgets.QWidget):
         bottom.addWidget(add)
         bottom.addWidget(edit)
         bottom.addWidget(delete)
+        bottom.addWidget(start)
         bottom.addStretch()
 
         layout = QtWidgets.QVBoxLayout(self)
@@ -162,6 +171,14 @@ class TasksPage(QtWidgets.QWidget):
         if answer == QtWidgets.QMessageBox.StandardButton.Yes:
             logic.delete_task(task.id)
             self.changed.emit()
+            
+    def toggle_in_progress(self) -> None:
+        task = self.selected_task()
+        if task is None or task.done:
+            return
+ 
+        logic.set_in_progress(task.id, not task.in_progress)
+        self.changed.emit()
 
 
 class TodayPage(QtWidgets.QWidget):
