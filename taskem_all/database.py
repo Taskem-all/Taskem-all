@@ -1,18 +1,25 @@
 import collections.abc
 import contextlib
 import pathlib
+import sys
 
 import sqlalchemy as sa
 import sqlalchemy.orm as saorm
 
-DEFAULT_PATH = pathlib.Path(__file__).resolve().parent.parent/".taskem-all"/"taskem.db"
+
+def get_dir() -> pathlib.Path:
+    if getattr(sys, "frozen", False):
+        return pathlib.Path(sys.executable).resolve().parent
+    
+    return pathlib.Path(__file__).resolve().parent.parent
+
+DEFAULT_PATH = get_dir() / ".taskem-all" / "taskem.db"
 
 engine: sa.engine.Engine | None = None
 session: saorm.sessionmaker | None = None
 
 class Base(saorm.DeclarativeBase):
     """Parent of every model."""
-
 
 def init_db(path: str | None = None) -> None:
     """Create a new engine and prepares the session of the databse"""
@@ -35,7 +42,7 @@ def init_db(path: str | None = None) -> None:
     sa.event.listen(engine_in, "connect", allow_foreign)
     
     import taskem_all.models  # noqa: F401
-    
+
     Base.metadata.create_all(engine_in)
     
     engine = engine_in

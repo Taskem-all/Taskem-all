@@ -1,4 +1,6 @@
 import datetime
+import pathlib
+import sys
 
 import pytest
 import sqlalchemy as sa
@@ -76,3 +78,23 @@ def test_file_database_creates_missing_folder(tmp_path):
     db.init_db(path)
 
     assert path.exists()
+    
+def test_priority_rejection():
+    for wrong in (0, 4):
+        with pytest.raises(sa.exc.IntegrityError), db.session_scope() as sesh:
+            sesh.add(Task(title="Wrong", priority=wrong))
+            
+def test_not_frozen(monkeypatch):
+    monkeypatch.delattr(sys, "frozen", raising=False)
+ 
+    expected = pathlib.Path(db.__file__).resolve().parent.parent
+    assert db.get_base_dir() == expected
+    
+def test_frozen(monkeypatch, tmp_path):
+    exe = tmp_path / "dist" / "taskem-all.exe"
+    
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(exe))
+    
+    assert db.get_base_dir() == exe.resolve().parent
+ 
