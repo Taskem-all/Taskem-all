@@ -23,15 +23,22 @@ def clean_text(text: str, field: str) -> str:
     
     return text
 
-
 def check_priority(priority: int) -> None:
-    if not 1 <= priority <= 3:
-        raise ValueError("Priority must be between 1 and 3")
+    if type(priority) is not int or not models.priority_low <= priority <= models.priority_high:
+        raise ValueError("Priority must be an integer between 1 and 3")
 
 def check_project(sesh, project_id: int | None) -> None:
     if project_id is not None and sesh.get(Project, project_id) is None:
         raise ValueError("Project does not exist")
 
+def check_flag(value: object, field: str) -> None: 
+    if not isinstance(value, bool):
+        raise ValueError(f"{field} must be True or False")
+    
+def check_due_date(due_date: datetime.date | None) -> None:
+    is_date = isinstance(due_date, datetime.date) and not isinstance(due_date, datetime.datetime)
+    if due_date is not None and not is_date:
+        raise ValueError("Due date must be a date")
 
 def add_task(title: str,
     priority: int = models.priority_medium,
@@ -46,6 +53,8 @@ def add_task(title: str,
     
     title = clean_text(title, "Title")
     check_priority(priority)
+    check_due_date(due_date)
+    check_flag(in_progress, "In progress")
     
     with db.session_scope() as sesh:
         check_project(sesh, project_id)
@@ -60,7 +69,6 @@ def add_task(title: str,
         sesh.add(task)
     
     return task
-
 
 def update_task(task_id: int, **changes: object) -> Task:
     """Change the fields of an existing task
@@ -77,6 +85,15 @@ def update_task(task_id: int, **changes: object) -> Task:
     if "priority" in changes:
         check_priority(changes["priority"])
         
+    if "due_date" in changes:
+        check_due_date(changes["due_date"])
+        
+    if "done" in changes:
+        check_flag(changes["done"], "Done")
+
+    if "in_progress" in changes:
+        check_flag(changes["in_progress"], "In progress")
+        
     with db.session_scope() as sesh:
         task = sesh.get(Task, task_id)
         
@@ -90,9 +107,11 @@ def update_task(task_id: int, **changes: object) -> Task:
     
     return task
 
-
 def set_done(task_id: int, done: bool) -> None:
-    update_task(task_id, done=done)
+    if done:
+        update_task(task_id, done=True, in_progress=False)
+    else:
+        update_task(task_id, done=False)
 
 def set_in_progress(task_id: int, in_progress: bool) -> None:
     update_task(task_id, in_progress=in_progress)
@@ -108,7 +127,6 @@ def delete_task(task_id: int) -> None:
             raise LookupError("Task does not exist")
         
         sesh.delete(task)
-
 
 def list_tasks(
     search: str = "", project_id: int | None = None, show_done: bool = True
@@ -129,7 +147,6 @@ def list_tasks(
         
     return sorted(tasks, key=lambda t:(t.done, t.due_date or datetime.date.max, -t.priority, t.id))
 
-
 def add_project(name: str) -> Project:
     """Creates a brand new project
     Raises an error if the name is invalid
@@ -143,7 +160,6 @@ def add_project(name: str) -> Project:
         
     return project
 
-
 def delete_project(project_id: int) -> None:
     """Deletes a project
     The tasks are not deleted
@@ -156,7 +172,6 @@ def delete_project(project_id: int) -> None:
             raise LookupError("Project does not exist")
         
         sesh.delete(project)
-
 
 def list_projects() -> list[Project]:
     """Returns all projects in a sorted order"""
