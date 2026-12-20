@@ -91,7 +91,7 @@ class TaskDialog(QtWidgets.QDialog):
             "priority": self.priority.currentIndex() + 1,
             "due_date": due_date,
             "project_id": self.project.currentData(),
-            "in_progress": self.in_progress.isChecked and not is_done,
+            "in_progress": self.in_progress.isChecked() and not is_done,
         }
 
         try:
