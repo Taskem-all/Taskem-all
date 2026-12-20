@@ -8,9 +8,8 @@ YESTERDAY = TODAY - datetime.timedelta(days=1)
 TOMORROW = TODAY + datetime.timedelta(days=1)
 
 
-def make_task(due_date=None, done=False, priority=2):
-    return SimpleNamespace(due_date=due_date, done=done, priority=priority)
-
+def make_task(due_date=None, done=False, priority=2, in_progress=False):
+    return SimpleNamespace(due_date=due_date, done=done, priority=priority, in_progress=in_progress)
 
 def test_task_due_yesterday_is_overdue():
     assert stats.is_overdue(make_task(YESTERDAY), TODAY) is True
@@ -57,3 +56,14 @@ def test_progress_counts_done_tasks():
 
 def test_progress_of_nothing():
     assert stats.progress([]) == (0, 0)
+
+def test_status_of_new_task_is_todo():
+    assert stats.status_of(make_task()) == "todo"
+
+
+def test_status_of_task_in_progress_is_doing():
+    assert stats.status_of(make_task(in_progress=True)) == "doing"
+
+
+def test_done_wins_over_in_progress():
+    assert stats.status_of(make_task(done=True, in_progress=True)) == "done"

@@ -24,3 +24,11 @@ def urgent(tasks) -> list:
 def progress(tasks) -> tuple[int, int]:
     """Return (done, total) for a list of tasks."""
     return sum(1 for t in tasks if t.done), len(tasks)
+
+def status_of(task) -> str:
+    """Kanban column of a task: "done", "doing" or "todo"."""
+    if task.done:
+        return "done"
+    if task.in_progress:
+        return "doing"
+    return "todo"
