@@ -10,3 +10,11 @@ __pycache__/
 
 # Editor
 .vscode/
+
+# Build
+build/
+dist/
+*.spec
+
+# App data
+.taskem-all/
