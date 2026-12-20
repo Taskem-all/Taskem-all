@@ -23,8 +23,6 @@ Full instructions are in [Install and run](#install-and-run).
 |---|---|---|
 | ![Tasks](docs/tasks.png) | ![Kanban](docs/kanban.png) | ![Calendar](docs/calendar.png) |
 
-Taskem-all is a desktop task manager for Linux and Windows. It lets you keep tasks in projects, follow them on a Kanban board, see them on a calendar and check the weather forecast for the day a task is due.dw
-
 Source code: https://github.com/Taskem-all/Taskem-all
 
 ## Features
@@ -131,7 +129,7 @@ The program is created in the `dist/` folder as `Taskem-all` (`Taskem-all.exe` o
 ## Difficulties and solutions
 
 <details>
-<summary>Difficulties and solutions</summary>
+<summary>Show the list</summary>
 
 - **The window froze while loading the forecast.** The request to Open-Meteo can take seconds. It now runs in a background thread (`QRunnable` with `QThreadPool`) and the page shows the text when it arrives. If the user selects another day in the meantime, the late answer is ignored.
 - **The forecast is not always available.** The service has data only for about 15 days and can be down. Any error returns `None`, and the page just shows no forecast instead of an error.
