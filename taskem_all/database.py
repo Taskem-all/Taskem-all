@@ -15,6 +15,8 @@ class Base(saorm.DeclarativeBase):
 
 
 def init_db(path: str | None = None) -> None:
+    """Create a new engine and prepares the session of the databse"""
+    
     global engine, session
     
     if engine is not None:
@@ -46,6 +48,10 @@ def allow_foreign(connection, connection_record) -> None:
 
 @contextlib.contextmanager
 def session_scope() -> collections.abc.Iterator[saorm.Session]:
+    """Gives a session for one unit of work, as a context manager
+    Raises an error if the database has not been initialized
+    """
+    
     if session is None:
         raise RuntimeError("DB not initialized")
     

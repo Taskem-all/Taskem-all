@@ -12,6 +12,10 @@ Editable_Fields = {"title", "notes", "priority", "due_date", "done", "in_progres
 
 
 def clean_text(text: str, field: str) -> str:
+    """Remove the spaces in a text
+    Raises an error if the entry is NULL or nothing remains
+    """
+    
     text = text.strip()
     
     if not text:
@@ -36,6 +40,10 @@ def add_task(title: str,
     project_id: int | None = None,
     notes: str = "",
 ) -> Task:
+    """Create a new task and save it in the database
+    Raises an error if the inputs are invalid(title, priority, project)
+    """
+    
     title = clean_text(title, "Title")
     check_priority(priority)
     
@@ -55,6 +63,11 @@ def add_task(title: str,
 
 
 def update_task(task_id: int, **changes: object) -> Task:
+    """Change the fields of an existing task
+    Only the passed fields are modified
+    Raises an error if the new inputs are invalid or the task does not exist
+    """
+    
     if set(changes) - Editable_Fields:
         raise ValueError("Invalid fields")
     
@@ -85,6 +98,10 @@ def set_in_progress(task_id: int, in_progress: bool) -> None:
     update_task(task_id, in_progress=in_progress)
     
 def delete_task(task_id: int) -> None:
+    """Deletes a task permanently
+    Raises an error if the task does not exist
+    """
+    
     with db.session_scope() as sesh:
         task = sesh.get(Task, task_id)
         if task is None:
@@ -96,6 +113,8 @@ def delete_task(task_id: int) -> None:
 def list_tasks(
     search: str = "", project_id: int | None = None, show_done: bool = True
 ) -> list[Task]:
+    """Returns the tasks that match a given filter"""
+    
     with db.session_scope() as sesh:
         tasks = list(sesh.scalars(sa.select(Task)))
         
@@ -112,6 +131,10 @@ def list_tasks(
 
 
 def add_project(name: str) -> Project:
+    """Creates a brand new project
+    Raises an error if the name is invalid
+    """
+    
     name = clean_text(name, "Name")
     
     with db.session_scope() as sesh:
@@ -122,6 +145,11 @@ def add_project(name: str) -> Project:
 
 
 def delete_project(project_id: int) -> None:
+    """Deletes a project
+    The tasks are not deleted
+    Raises an error if the project does not exist
+    """
+    
     with db.session_scope() as sesh:
         project = sesh.get(Project, project_id)
         if project is None:
@@ -131,6 +159,8 @@ def delete_project(project_id: int) -> None:
 
 
 def list_projects() -> list[Project]:
+    """Returns all projects in a sorted order"""
+    
     temp = sa.select(Project).order_by(sa.func.lower(Project.name), Project.id)
     with db.session_scope() as sesh:
         return list(sesh.scalars(temp))
